@@ -4,7 +4,7 @@ An interactive web-based decision-support tool for identifying high-priority ped
 
 ## 🌐 Live Demo
 
-**[View the Tool →](https://YOUR_USERNAME.github.io/nyc-pedestrian-ksi-screening/)**
+**[View the Tool →](https://DZ1120.github.io/nyc-pedestrian-ksi-screening/)**
 
 ## 📋 Overview
 
