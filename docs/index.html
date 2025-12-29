@@ -199,93 +199,116 @@
             color: var(--text-primary);
         }
         
-        /* === QUICK START COLLAPSIBLE === */
-        .quick-start {
+        /* === WELCOME MODAL === */
+        .welcome-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+        }
+        
+        .welcome-modal.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .welcome-modal__box {
             background: var(--bg-panel);
-            border-bottom: 1px solid var(--border-color);
-            overflow: hidden;
-            transition: max-height 0.3s ease;
-            flex-shrink: 0;
+            border: 1px solid var(--border-accent);
+            border-radius: 12px;
+            max-width: 420px;
+            width: 90%;
+            padding: 28px 32px;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
         }
         
-        .quick-start.collapsed {
-            max-height: 40px;
-        }
-        
-        .quick-start.expanded {
-            max-height: 200px;
-        }
-        
-        .quick-start__header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 10px 20px;
-            cursor: pointer;
-            user-select: none;
-        }
-        
-        .quick-start__header:hover {
-            background: var(--bg-hover);
-        }
-        
-        .quick-start__title {
-            font-size: 14px;
-            font-weight: 600;
-            color: var(--accent-blue);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        
-        .quick-start__toggle {
-            font-size: 10px;
+        .welcome-modal__close {
+            position: absolute;
+            top: 16px;
+            right: 20px;
+            background: none;
+            border: none;
             color: var(--text-muted);
-            transition: transform 0.3s;
+            font-size: 24px;
+            cursor: pointer;
+            line-height: 1;
+            padding: 0;
+            transition: color 0.2s;
         }
         
-        .quick-start.expanded .quick-start__toggle {
-            transform: rotate(180deg);
+        .welcome-modal__close:hover {
+            color: var(--text-primary);
         }
         
-        .quick-start__content {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 16px;
-            padding: 0 20px 16px;
+        .welcome-modal__subtitle {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
         }
         
-        .quick-start__item {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 12px;
+        .welcome-modal__title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            line-height: 1.2;
         }
         
-        .quick-start__item h4 {
-            font-size: 13px;
-            font-weight: 600;
+        .welcome-modal__description {
+            font-size: 15px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            margin-bottom: 20px;
+        }
+        
+        .welcome-modal__description a {
             color: var(--accent-blue);
-            margin-bottom: 6px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+            text-decoration: none;
         }
         
-        .quick-start__item p {
+        .welcome-modal__description a:hover {
+            text-decoration: underline;
+        }
+        
+        .welcome-modal__learn-more {
             font-size: 14px;
             color: var(--text-secondary);
-            line-height: 1.5;
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
         }
         
-        .disclaimer-tag {
-            display: inline-block;
-            background: rgba(255, 202, 87, 0.15);
-            color: var(--accent-yellow);
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-size: 10px;
+        .welcome-modal__learn-more a {
+            color: var(--accent-blue);
+            text-decoration: none;
+        }
+        
+        .welcome-modal__learn-more a:hover {
+            text-decoration: underline;
+        }
+        
+        .welcome-modal__disclaimer-title {
+            font-size: 12px;
             font-weight: 600;
-            margin-top: 6px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        
+        .welcome-modal__disclaimer {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.6;
         }
         
         /* === MAIN CONTENT === */
@@ -1558,33 +1581,34 @@
             </div>
         </header>
         
-        <!-- QUICK START COLLAPSIBLE -->
-        <div class="quick-start collapsed" id="quickStart">
-            <div class="quick-start__header" onclick="toggleQuickStart()">
-                <div class="quick-start__title">
-                    <span>ℹ️</span>
-                    <span>Quick Start — 2 minutes to understand this tool</span>
-                </div>
-                <span class="quick-start__toggle">▼</span>
-            </div>
-            <div class="quick-start__content">
-                <div class="quick-start__item">
-                    <h4>What is this tool?</h4>
-                    <p>A citywide screening to identify high-risk pedestrian corridors based on fatal crash density per unit length.</p>
-                </div>
-                <div class="quick-start__item">
-                    <h4>Why "K" metric?</h4>
-                    <p>"K" = Killed (fatalities). We focus on fatal crashes because they're the most severe outcomes and more reliably reported.</p>
-                </div>
-                <div class="quick-start__item">
-                    <h4>Why exclude 2020–2022?</h4>
-                    <p>COVID-19 drastically altered travel patterns. 2019 represents pre-pandemic baseline; 2023–2024 shows recovery trends.</p>
-                </div>
-                <div class="quick-start__item">
-                    <h4>How to read results?</h4>
-                    <p><strong>Risk_Tier</strong> = Overall screening priority<br><strong>ΔRate</strong> = Absolute rate change (2023–24 vs 2019)<br><strong>Rank Change ▲</strong> = Risk increased post-COVID</p>
-                    <span class="disclaimer-tag">⚠️ For prioritization only — not for engineering design</span>
-                </div>
+        <!-- WELCOME MODAL -->
+        <div class="welcome-modal" id="welcomeModal">
+            <div class="welcome-modal__box">
+                <button class="welcome-modal__close" onclick="closeWelcomeModal()">&times;</button>
+                
+                <div class="welcome-modal__subtitle">Welcome to</div>
+                <h1 class="welcome-modal__title">NYC Pedestrian Fatality Risk Screening</h1>
+                
+                <p class="welcome-modal__description">
+                    This map is intended to help identify high-risk pedestrian corridors 
+                    based on fatal crash density per street segment length. Data were 
+                    determined from <a href="https://data.cityofnewyork.us/Public-Safety/Motor-Vehicle-Collisions-Crashes/h9gi-nx95" target="_blank">NYC Open Data Motor Vehicle Collisions</a> 
+                    and <a href="https://data.cityofnewyork.us/City-Government/NYC-Street-Centerline-CSCL-/exjm-f27b" target="_blank">NYC Street Centerline</a> 
+                    which was not verified for accuracy or completeness.
+                </p>
+                
+                <p class="welcome-modal__learn-more">
+                    To learn more about how this dataset was produced, visit the 
+                    <a href="https://github.com/DZ1120/nyc-pedestrian-ksi-screening" target="_blank">GitHub page</a>.
+                </p>
+                
+                <div class="welcome-modal__disclaimer-title">DISCLAIMER</div>
+                <p class="welcome-modal__disclaimer">
+                    Do not use this map to make decisions that impact your health or safety. 
+                    Other important factors like road design, traffic volume, and pedestrian 
+                    activity are not accounted for in this dataset. This tool is for screening 
+                    and prioritization purposes only.
+                </p>
             </div>
         </div>
         
@@ -1891,12 +1915,18 @@
             compare2023: L.layerGroup()
         };
         
-        // ===== QUICK START TOGGLE =====
-        function toggleQuickStart() {
-            const el = document.getElementById('quickStart');
-            el.classList.toggle('collapsed');
-            el.classList.toggle('expanded');
+        // ===== WELCOME MODAL =====
+        function closeWelcomeModal() {
+            const modal = document.getElementById('welcomeModal');
+            modal.classList.add('hidden');
         }
+        
+        // Close modal when clicking outside the box
+        document.getElementById('welcomeModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeWelcomeModal();
+            }
+        });
         
         // ===== CLOSE LOCATION CARD =====
         function closeLocationCard() {
