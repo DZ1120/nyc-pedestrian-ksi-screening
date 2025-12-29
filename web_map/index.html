@@ -1,0 +1,2788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NYC Pedestrian Safety Priority Screening Tool</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* Government-inspired professional palette */
+            --bg-dark: #0a1628;
+            --bg-panel: #0f1d32;
+            --bg-card: #152238;
+            --bg-hover: #1a2d4a;
+            --border-color: #2a3f5f;
+            --border-accent: #3d5a80;
+            
+            --text-primary: #e8edf5;
+            --text-secondary: #8fa3bf;
+            --text-muted: #5a7094;
+            
+            --accent-red: #ff4757;
+            --accent-orange: #ff9f43;
+            --accent-yellow: #feca57;
+            --accent-green: #26de81;
+            --accent-blue: #4facfe;
+            --accent-purple: #a29bfe;
+            
+            --tier-top5: #ff4757;
+            --tier-top20: #ff9f43;
+            --tier-below: #5a7094;
+            
+            --font-main: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'IBM Plex Mono', 'Consolas', monospace;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: var(--font-main);
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+            font-size: 14px;
+        }
+        
+        /* === LAYOUT STRUCTURE === */
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        
+        /* === TOP CONTROL BAR === */
+        .control-bar {
+            background: linear-gradient(180deg, var(--bg-panel) 0%, var(--bg-dark) 100%);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            z-index: 1000;
+            flex-shrink: 0;
+        }
+        
+        .control-bar__title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .control-bar__logo {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-purple) 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+        
+        .control-bar__title h1 {
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
+        
+        .control-bar__title span {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+        
+        .control-bar__controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+        }
+        
+        .control-group__label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 500;
+        }
+        
+        .control-group__value {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+        }
+        
+        .toggle-group {
+            display: flex;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .toggle-btn {
+            padding: 10px 18px;
+            font-size: 14px;
+            font-weight: 500;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: var(--font-main);
+        }
+        
+        .toggle-btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+        
+        .toggle-btn.active {
+            background: var(--accent-blue);
+            color: white;
+        }
+        
+        .toggle-btn.compare-active {
+            background: linear-gradient(135deg, var(--accent-purple) 0%, var(--accent-blue) 100%);
+            color: white;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .btn {
+            padding: 10px 16px;
+            font-size: 14px;
+            font-weight: 500;
+            border: 1px solid var(--border-color);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s;
+            font-family: var(--font-main);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .btn:hover {
+            background: var(--bg-hover);
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+        }
+        
+        /* === QUICK START COLLAPSIBLE === */
+        .quick-start {
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border-color);
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            flex-shrink: 0;
+        }
+        
+        .quick-start.collapsed {
+            max-height: 40px;
+        }
+        
+        .quick-start.expanded {
+            max-height: 200px;
+        }
+        
+        .quick-start__header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 20px;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .quick-start__header:hover {
+            background: var(--bg-hover);
+        }
+        
+        .quick-start__title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--accent-blue);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .quick-start__toggle {
+            font-size: 10px;
+            color: var(--text-muted);
+            transition: transform 0.3s;
+        }
+        
+        .quick-start.expanded .quick-start__toggle {
+            transform: rotate(180deg);
+        }
+        
+        .quick-start__content {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            padding: 0 20px 16px;
+        }
+        
+        .quick-start__item {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+        }
+        
+        .quick-start__item h4 {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent-blue);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .quick-start__item p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+        
+        .disclaimer-tag {
+            display: inline-block;
+            background: rgba(255, 202, 87, 0.15);
+            color: var(--accent-yellow);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+            margin-top: 6px;
+        }
+        
+        /* === MAIN CONTENT === */
+        .main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        /* === LEFT SIDEBAR: PRIORITY LIST === */
+        .sidebar-left {
+            width: 340px;
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+        
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .sidebar-header h2 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .search-box {
+            position: relative;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 12px 14px 12px 40px;
+            font-size: 15px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            transition: border-color 0.2s;
+        }
+        
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+        
+        .search-box input::placeholder {
+            color: var(--text-muted);
+        }
+        
+        .search-box::before {
+            content: "🔍";
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+        }
+        
+        .list-toggle {
+            display: flex;
+            gap: 8px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .list-toggle .toggle-btn {
+            flex: 1;
+            text-align: center;
+        }
+        
+        .list-info-box {
+            background: rgba(59, 130, 246, 0.15);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 6px;
+            padding: 10px 14px;
+            margin: 10px 12px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+        
+        .list-info-box strong {
+            color: var(--accent-blue);
+        }
+        
+        .priority-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+        
+        .priority-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            margin-bottom: 6px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .priority-item:hover {
+            background: var(--bg-hover);
+            border-color: var(--accent-blue);
+        }
+        
+        .priority-item.selected {
+            background: var(--bg-hover);
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 1px var(--accent-blue);
+        }
+        
+        .priority-item__rank {
+            width: 38px;
+            height: 38px;
+            background: var(--tier-top5);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            flex-shrink: 0;
+        }
+        
+        .priority-item__rank.tier-5-20 {
+            background: var(--tier-top20);
+        }
+        
+        .priority-item__info {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .priority-item__street {
+            font-size: 15px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 4px;
+        }
+        
+        .priority-item__meta {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        .priority-item__stats {
+            text-align: right;
+            flex-shrink: 0;
+        }
+        
+        .priority-item__k {
+            font-size: 22px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            color: var(--accent-red);
+        }
+        
+        .priority-item__rate {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        
+        /* === MAP CONTAINER === */
+        .map-container {
+            flex: 1;
+            position: relative;
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+            background: var(--bg-dark);
+        }
+        
+        /* Map controls overlay */
+        .map-overlay {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            z-index: 800;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .map-overlay .btn {
+            background: var(--bg-panel);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        
+        /* Compare mode legend - Rate Change (same style as Fatalities Legend) */
+        .compare-legend {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 800;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-accent);
+            border-radius: 8px;
+            padding: 12px 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            display: none;
+        }
+        
+        .compare-legend.visible {
+            display: block;
+        }
+        
+        .compare-legend__title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .compare-legend__scale {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        .compare-legend__item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .compare-legend__color {
+            width: 30px;
+            height: 6px;
+            border-radius: 3px;
+        }
+        
+        .compare-legend__label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+        }
+        
+        /* Fatalities Color Legend */
+        .fatalities-legend {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 800;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-accent);
+            border-radius: 8px;
+            padding: 12px 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: opacity 0.3s;
+        }
+        
+        .fatalities-legend.hidden {
+            display: none;
+        }
+        
+        .fatalities-legend__title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .fatalities-legend__scale {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        .fatalities-legend__item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .fatalities-legend__color {
+            width: 30px;
+            height: 6px;
+            border-radius: 3px;
+        }
+        
+        .fatalities-legend__label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+        }
+        
+        /* === RIGHT SIDEBAR: LOCATION CARD === */
+        .sidebar-right {
+            width: 360px;
+            background: var(--bg-panel);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            transition: transform 0.3s, opacity 0.3s;
+        }
+        
+        .sidebar-right.hidden {
+            transform: translateX(100%);
+            opacity: 0;
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+        }
+        
+        .location-card {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .location-card__header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .location-card__tier {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+        
+        .location-card__tier.top-5 {
+            background: rgba(255, 71, 87, 0.2);
+            color: var(--accent-red);
+        }
+        
+        .location-card__tier.top-5-20 {
+            background: rgba(255, 159, 67, 0.2);
+            color: var(--accent-orange);
+        }
+        
+        /* === NEW CARD SECTIONS === */
+        .card-section {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .card-section.hidden {
+            display: none;
+        }
+        
+        /* Priority Summary (Normal Mode) */
+        .priority-summary {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+        
+        .priority-summary__badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+        
+        .priority-summary__badge.high {
+            background: rgba(255, 71, 87, 0.2);
+            color: var(--accent-red);
+            border: 1px solid rgba(255, 71, 87, 0.3);
+        }
+        
+        .priority-summary__badge.medium {
+            background: rgba(255, 159, 67, 0.2);
+            color: var(--accent-orange);
+            border: 1px solid rgba(255, 159, 67, 0.3);
+        }
+        
+        .priority-summary__rank {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+        
+        .priority-summary__rank .rank-label {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        
+        .priority-summary__rank .rank-value {
+            font-size: 28px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+        }
+        
+        .priority-summary__rank .rank-tier {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: var(--bg-card);
+            color: var(--text-secondary);
+        }
+        
+        /* Current Status */
+        .current-status, .supporting-details {
+            margin-top: 16px;
+        }
+        
+        .status-title, .details-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+        
+        .status-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        
+        .status-item {
+            background: var(--bg-card);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+        }
+        
+        .status-item__value {
+            font-size: 24px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            display: block;
+        }
+        
+        .status-item__label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: block;
+            margin-top: 4px;
+        }
+        
+        .status-item__context {
+            font-size: 10px;
+            color: var(--text-muted);
+            display: block;
+        }
+        
+        /* Supporting Details */
+        .details-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .details-row:last-child {
+            border-bottom: none;
+        }
+        
+        .details-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        .details-value {
+            font-size: 13px;
+            font-weight: 600;
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+        }
+        
+        /* Change Summary (Compare Mode) */
+        .change-summary {
+            text-align: center;
+            padding: 16px;
+            background: var(--bg-card);
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        
+        .change-summary__conclusion {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        
+        .change-summary__conclusion.increased-severe {
+            color: #ff1744;
+            font-size: 17px;
+        }
+        
+        .change-summary__conclusion.increased {
+            color: var(--accent-red);
+        }
+        
+        .change-summary__conclusion.increased-mild {
+            color: var(--accent-orange);
+        }
+        
+        .change-summary__conclusion.decreased-severe {
+            color: #00e676;
+            font-size: 17px;
+        }
+        
+        .change-summary__conclusion.decreased {
+            color: var(--accent-green);
+        }
+        
+        .change-summary__conclusion.decreased-mild {
+            color: #69f0ae;
+        }
+        
+        .change-summary__conclusion.stable {
+            color: var(--text-secondary);
+        }
+        
+        .change-summary__detail {
+            font-size: 14px;
+            font-family: var(--font-mono);
+            color: var(--text-secondary);
+        }
+        
+        /* Period Comparison */
+        .period-comparison {
+            display: flex;
+            align-items: stretch;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        
+        .period-column {
+            flex: 1;
+            background: var(--bg-card);
+            border-radius: 8px;
+            padding: 12px;
+        }
+        
+        .period-column__header {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            text-align: center;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .period-column__item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 12px;
+        }
+        
+        .period-column__item .item-label {
+            color: var(--text-muted);
+        }
+        
+        .period-column__item .item-value {
+            font-family: var(--font-mono);
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .period-arrow {
+            display: flex;
+            align-items: center;
+            font-size: 20px;
+            color: var(--text-muted);
+        }
+        
+        /* Change Indicators */
+        .change-indicators {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        
+        .change-indicator {
+            background: var(--bg-card);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+        }
+        
+        .change-indicator .indicator-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 6px;
+            cursor: help;
+        }
+        
+        .change-indicator .indicator-value {
+            font-size: 18px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            display: block;
+        }
+        
+        .change-indicator .indicator-value.positive {
+            color: var(--accent-red);
+        }
+        
+        .change-indicator .indicator-value.negative {
+            color: var(--accent-green);
+        }
+        
+        .change-indicator .indicator-note {
+            font-size: 9px;
+            color: var(--text-muted);
+            display: block;
+            margin-top: 4px;
+        }
+        
+        /* Compare Mode Helper Text */
+        .compare-mode-helper {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 29, 50, 0.95);
+            border: 1px solid var(--border-accent);
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            z-index: 1000;
+            display: none;
+        }
+        
+        .compare-mode-helper.visible {
+            display: block;
+        }
+        
+        /* Analysis Context */
+        .analysis-context {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        
+        /* Compare button highlight */
+        .compare-btn {
+            transition: all 0.2s;
+        }
+        
+        .compare-btn.active {
+            background: var(--accent-purple);
+            color: white;
+        }
+        
+        .location-card__title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        
+        .location-card__subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        
+        .location-card__close {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: var(--bg-card);
+            color: var(--text-muted);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        
+        .location-card__close:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+        
+        .location-card__body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+        
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+        }
+        
+        .stat-card__label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+        
+        .stat-card__value {
+            font-size: 24px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+        }
+        
+        .stat-card__value.highlight-red {
+            color: var(--accent-red);
+        }
+        
+        .stat-card__value.highlight-orange {
+            color: var(--accent-orange);
+        }
+        
+        .stat-card__value.highlight-green {
+            color: var(--accent-green);
+        }
+        
+        .stat-card__value.highlight-blue {
+            color: var(--accent-blue);
+        }
+        
+        .stat-card__unit {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 3px;
+        }
+        
+        /* Compare section */
+        .compare-section {
+            margin-bottom: 20px;
+            display: none;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 14px;
+        }
+        
+        .compare-section.visible {
+            display: block;
+        }
+        
+        .compare-section__title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--accent-purple);
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        /* Period rates */
+        .period-rates {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        
+        .period-rate {
+            flex: 1;
+            background: var(--bg-dark);
+            border-radius: 6px;
+            padding: 10px;
+            text-align: center;
+        }
+        
+        .period-rate__label {
+            font-size: 11px;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 4px;
+        }
+        
+        .period-rate__value {
+            font-size: 18px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+        }
+        
+        .period-rate__unit {
+            font-size: 10px;
+            color: var(--text-muted);
+            display: block;
+        }
+        
+        /* Delta metrics */
+        .delta-metrics {
+            display: flex;
+            gap: 12px;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .delta-metric {
+            flex: 1;
+            text-align: center;
+        }
+        
+        .delta-metric__label {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            cursor: help;
+        }
+        
+        .info-icon {
+            font-size: 10px;
+            color: var(--accent-blue);
+            opacity: 0.7;
+        }
+        
+        .tooltip-trigger:hover .info-icon {
+            opacity: 1;
+        }
+        
+        /* Rank details */
+        .rank-details {
+            display: flex;
+            gap: 12px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .rank-detail {
+            flex: 1;
+            text-align: center;
+        }
+        
+        .rank-detail__label {
+            font-size: 11px;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 4px;
+        }
+        
+        .rank-detail__value {
+            font-size: 16px;
+            font-weight: 600;
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+        }
+        
+        .compare-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+        
+        .compare-row__label {
+            width: 80px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        
+        .compare-row__bar {
+            flex: 1;
+            height: 26px;
+            background: var(--bg-dark);
+            border-radius: 4px;
+            overflow: hidden;
+            display: flex;
+        }
+        
+        .compare-row__bar-segment {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            font-family: var(--font-mono);
+        }
+        
+        .compare-row__bar-segment.pre {
+            background: var(--accent-blue);
+        }
+        
+        .compare-row__bar-segment.post {
+            background: var(--accent-red);
+        }
+        
+        .delta-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            font-family: var(--font-mono);
+        }
+        
+        .delta-badge.positive {
+            background: rgba(255, 71, 87, 0.2);
+            color: var(--accent-red);
+        }
+        
+        .delta-badge.negative {
+            background: rgba(38, 222, 129, 0.2);
+            color: var(--accent-green);
+        }
+        
+        .delta-badge.neutral {
+            background: rgba(90, 112, 148, 0.2);
+            color: var(--text-secondary);
+        }
+        
+        /* Year distribution chart */
+        .year-chart {
+            margin-bottom: 20px;
+        }
+        
+        .year-chart__title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+        
+        .year-chart__bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            height: 100px;
+            padding: 0 8px;
+            background: var(--bg-card);
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .year-bar {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            height: 100%;
+            padding: 8px 0;
+        }
+        
+        .year-bar__fill {
+            width: 100%;
+            max-width: 50px;
+            background: var(--accent-blue);
+            border-radius: 4px 4px 0 0;
+            min-height: 4px;
+            max-height: 60px;
+            transition: height 0.3s ease;
+        }
+        
+        .year-bar__fill.year-2019 {
+            background: var(--accent-blue);
+        }
+        
+        .year-bar__fill.year-2023,
+        .year-bar__fill.year-2024 {
+            background: var(--accent-red);
+        }
+        
+        .year-bar__label {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 6px;
+            font-family: var(--font-mono);
+        }
+        
+        .year-bar__value {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-family: var(--font-mono);
+        }
+        
+        /* QA section */
+        .qa-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+        }
+        
+        .qa-section__title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent-purple);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .qa-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .qa-row:last-child {
+            border-bottom: none;
+        }
+        
+        .qa-row__label {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        .qa-row__value {
+            font-size: 14px;
+            font-weight: 600;
+            font-family: var(--font-mono);
+        }
+        
+        /* === QA PANEL (BOTTOM) === */
+        .qa-panel {
+            position: fixed;
+            bottom: 20px;
+            right: 380px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-accent);
+            border-radius: 8px;
+            padding: 10px 14px;
+            z-index: 800;
+            display: flex;
+            gap: 14px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        
+        .qa-panel__item {
+            text-align: center;
+            min-width: 50px;
+        }
+        
+        .qa-panel__value {
+            font-size: 15px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+        }
+        
+        .qa-panel__label {
+            font-size: 9px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        
+        .qa-panel__info {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .qa-panel__note {
+            font-size: 9px;
+            color: var(--text-muted);
+        }
+        
+        /* Empty state */
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .empty-state__icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+        
+        .empty-state__title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .empty-state__text {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+        
+        /* Loading state */
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--bg-dark);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+        
+        .loading.hidden {
+            display: none;
+        }
+        
+        .loading__spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--accent-blue);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .loading__text {
+            margin-top: 16px;
+            font-size: 16px;
+            color: var(--text-secondary);
+        }
+        
+        /* Leaflet customizations */
+        .leaflet-container {
+            background: var(--bg-dark);
+            font-family: var(--font-main);
+        }
+        
+        .leaflet-control-zoom {
+            border: none !important;
+        }
+        
+        .leaflet-control-zoom a {
+            background: var(--bg-panel) !important;
+            color: var(--text-primary) !important;
+            border: 1px solid var(--border-color) !important;
+        }
+        
+        .leaflet-control-zoom a:hover {
+            background: var(--bg-hover) !important;
+        }
+        
+        .leaflet-popup-content-wrapper {
+            background: var(--bg-panel);
+            color: var(--text-primary);
+            border-radius: 8px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+        }
+        
+        .leaflet-popup-tip {
+            background: var(--bg-panel);
+        }
+        
+        .leaflet-popup-content {
+            margin: 12px;
+            font-family: var(--font-main);
+        }
+        
+        /* Custom tooltip style */
+        .segment-tooltip {
+            background: var(--bg-panel) !important;
+            border: 1px solid var(--border-accent) !important;
+            border-radius: 6px !important;
+            padding: 8px 12px !important;
+            font-family: var(--font-main) !important;
+            font-size: 13px !important;
+            color: var(--text-primary) !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3) !important;
+        }
+        
+        .segment-tooltip::before {
+            border-top-color: var(--border-accent) !important;
+        }
+        
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--border-accent);
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading" id="loadingOverlay">
+        <div class="loading__spinner"></div>
+        <div class="loading__text">Loading priority segments...</div>
+    </div>
+
+    <div class="app-container">
+        <!-- TOP CONTROL BAR -->
+        <header class="control-bar">
+            <div class="control-bar__title">
+                <div class="control-bar__logo">🚶</div>
+                <div>
+                    <h1>NYC Pedestrian Safety Priority Screening</h1>
+                    <span class="analysis-context">Analysis: 2019 & 2023–2024 | Metric: Pedestrian fatalities per 1,000 ft per year</span>
+                </div>
+            </div>
+            
+            <div class="control-bar__controls">
+                <div class="toggle-group">
+                    <button class="toggle-btn" id="btnLayerAll">All Segments</button>
+                    <button class="toggle-btn active" id="btnLayerTop20">Top 20%</button>
+                </div>
+                
+                <button class="btn compare-btn" id="btnCompareMode">⚖️ Compare Mode</button>
+                
+                <div class="btn-group">
+                    <button class="btn" id="btnDownload">📥 Download</button>
+                    <button class="btn" id="btnMethod">📋 Method</button>
+                    <button class="btn" id="btnData">🔗 Data</button>
+                </div>
+            </div>
+        </header>
+        
+        <!-- QUICK START COLLAPSIBLE -->
+        <div class="quick-start collapsed" id="quickStart">
+            <div class="quick-start__header" onclick="toggleQuickStart()">
+                <div class="quick-start__title">
+                    <span>ℹ️</span>
+                    <span>Quick Start — 2 minutes to understand this tool</span>
+                </div>
+                <span class="quick-start__toggle">▼</span>
+            </div>
+            <div class="quick-start__content">
+                <div class="quick-start__item">
+                    <h4>What is this tool?</h4>
+                    <p>A citywide screening to identify high-risk pedestrian corridors based on fatal crash density per unit length.</p>
+                </div>
+                <div class="quick-start__item">
+                    <h4>Why "K" metric?</h4>
+                    <p>"K" = Killed (fatalities). We focus on fatal crashes because they're the most severe outcomes and more reliably reported.</p>
+                </div>
+                <div class="quick-start__item">
+                    <h4>Why exclude 2020–2022?</h4>
+                    <p>COVID-19 drastically altered travel patterns. 2019 represents pre-pandemic baseline; 2023–2024 shows recovery trends.</p>
+                </div>
+                <div class="quick-start__item">
+                    <h4>How to read results?</h4>
+                    <p><strong>Risk_Tier</strong> = Overall screening priority<br><strong>ΔRate</strong> = Absolute rate change (2023–24 vs 2019)<br><strong>Rank Change ▲</strong> = Risk increased post-COVID</p>
+                    <span class="disclaimer-tag">⚠️ For prioritization only — not for engineering design</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- MAIN CONTENT AREA -->
+        <div class="main-content">
+            <!-- LEFT SIDEBAR: PRIORITY LIST -->
+            <aside class="sidebar-left">
+                <div class="sidebar-header">
+                    <h2 id="listTitle">📋 High Priority Corridors</h2>
+                    <div class="search-box">
+                        <input type="text" id="searchInput" placeholder="Search street, borough...">
+                    </div>
+                </div>
+                
+                <div class="list-toggle">
+                    <button class="toggle-btn active" id="btnSortRank">By Priority Rank</button>
+                    <button class="toggle-btn" id="btnSortK">By Fatalities</button>
+                </div>
+                
+                <!-- Info box showing current filter -->
+                <div class="list-info-box" id="listInfoBox">
+                    🎯 Showing <strong>Top 20%</strong> highest risk segments by overall priority
+                </div>
+                
+                <div class="priority-list" id="priorityList">
+                    <!-- Items generated by JS -->
+                </div>
+            </aside>
+            
+            <!-- MAP -->
+            <main class="map-container">
+                <div id="map"></div>
+                
+                <!-- Compare mode legend - Rate Change (same position as Fatalities Legend) -->
+                <div class="compare-legend" id="compareLegend">
+                    <div class="compare-legend__title">Rate Change</div>
+                    <div class="compare-legend__scale">
+                        <div class="compare-legend__item">
+                            <div class="compare-legend__color" style="background: #ff1744;"></div>
+                            <span class="compare-legend__label">> +10 ↑</span>
+                        </div>
+                        <div class="compare-legend__item">
+                            <div class="compare-legend__color" style="background: #ff4757;"></div>
+                            <span class="compare-legend__label">+5 ~ +10</span>
+                        </div>
+                        <div class="compare-legend__item">
+                            <div class="compare-legend__color" style="background: #ff9f43;"></div>
+                            <span class="compare-legend__label">0 ~ +5</span>
+                        </div>
+                        <div class="compare-legend__item">
+                            <div class="compare-legend__color" style="background: #5a7094;"></div>
+                            <span class="compare-legend__label">0</span>
+                        </div>
+                        <div class="compare-legend__item">
+                            <div class="compare-legend__color" style="background: #69f0ae;"></div>
+                            <span class="compare-legend__label">-5 ~ 0</span>
+                        </div>
+                        <div class="compare-legend__item">
+                            <div class="compare-legend__color" style="background: #26de81;"></div>
+                            <span class="compare-legend__label">-10 ~ -5</span>
+                        </div>
+                        <div class="compare-legend__item">
+                            <div class="compare-legend__color" style="background: #00e676;"></div>
+                            <span class="compare-legend__label">< -10 ↓</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Fatalities Color Legend -->
+                <div class="fatalities-legend" id="fatalitiesLegend">
+                    <div class="fatalities-legend__title">Fatalities (K)</div>
+                    <div class="fatalities-legend__scale">
+                        <div class="fatalities-legend__item">
+                            <div class="fatalities-legend__color" style="background: #7c0a02;"></div>
+                            <span class="fatalities-legend__label">≥5</span>
+                        </div>
+                        <div class="fatalities-legend__item">
+                            <div class="fatalities-legend__color" style="background: #dc2626;"></div>
+                            <span class="fatalities-legend__label">4</span>
+                        </div>
+                        <div class="fatalities-legend__item">
+                            <div class="fatalities-legend__color" style="background: #f97316;"></div>
+                            <span class="fatalities-legend__label">3</span>
+                        </div>
+                        <div class="fatalities-legend__item">
+                            <div class="fatalities-legend__color" style="background: #facc15;"></div>
+                            <span class="fatalities-legend__label">2</span>
+                        </div>
+                        <div class="fatalities-legend__item">
+                            <div class="fatalities-legend__color" style="background: #a3e635;"></div>
+                            <span class="fatalities-legend__label">1</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Map overlay controls -->
+                <div class="map-overlay">
+                    <button class="btn" id="btnResetView">🏠 Reset View</button>
+                </div>
+            </main>
+            
+            <!-- RIGHT SIDEBAR: LOCATION CARD -->
+            <aside class="sidebar-right hidden" id="sidebarRight">
+                <div class="location-card" id="locationCard">
+                    <div class="location-card__header" style="position: relative;">
+                        <button class="location-card__close" onclick="closeLocationCard()">✕</button>
+                        <h3 class="location-card__title" id="cardTitle">Street Name</h3>
+                        <p class="location-card__subtitle" id="cardSubtitle">Borough</p>
+                    </div>
+                    
+                    <div class="location-card__body">
+                        <!-- ===== NORMAL MODE: Priority Summary ===== -->
+                        <div class="card-section normal-mode-section" id="normalModeSection">
+                            <!-- Conclusion First -->
+                            <div class="priority-summary" id="prioritySummary">
+                                <div class="priority-summary__badge" id="priorityBadge">High Priority</div>
+                                <div class="priority-summary__rank">
+                                    <span class="rank-label">Overall Rank</span>
+                                    <span class="rank-value" id="overallRank">#1</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Current Status -->
+                            <div class="current-status">
+                                <div class="status-title">Current Status</div>
+                                <div class="status-grid">
+                                    <div class="status-item">
+                                        <span class="status-item__value highlight-red" id="statK">0</span>
+                                        <span class="status-item__label">Fatalities (K)</span>
+                                        <span class="status-item__context">2019 + 2023–2024</span>
+                                    </div>
+                                    <div class="status-item">
+                                        <span class="status-item__value highlight-orange" id="statRate">0.00</span>
+                                        <span class="status-item__label">Risk Rate</span>
+                                        <span class="status-item__context">K / 1,000 ft / year</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Supporting Details -->
+                            <div class="supporting-details">
+                                <div class="details-title">Supporting Details</div>
+                                <div class="details-row">
+                                    <span class="details-label">Segment Length</span>
+                                    <span class="details-value" id="statLength">0 ft</span>
+                                </div>
+                                <div class="details-row">
+                                    <span class="details-label">Risk Percentile</span>
+                                    <span class="details-value" id="statPercentile">0%</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- ===== COMPARE MODE: Change Summary ===== -->
+                        <div class="card-section compare-mode-section hidden" id="compareModeSection">
+                            <!-- Change Conclusion First -->
+                            <div class="change-summary" id="changeSummary">
+                                <div class="change-summary__conclusion" id="changeConclusion">
+                                    Priority Increased Since 2019
+                                </div>
+                                <div class="change-summary__detail" id="changeDetail">
+                                    Rank ↑ from #80 → #35
+                                </div>
+                            </div>
+                            
+                            <!-- Side-by-side Comparison -->
+                            <div class="period-comparison">
+                                <div class="period-column">
+                                    <div class="period-column__header">2019</div>
+                                    <div class="period-column__item">
+                                        <span class="item-label">Rate</span>
+                                        <span class="item-value" id="rate2019">—</span>
+                                    </div>
+                                    <div class="period-column__item">
+                                        <span class="item-label">Rank</span>
+                                        <span class="item-value" id="rank2019">#—</span>
+                                    </div>
+                                    <div class="period-column__item">
+                                        <span class="item-label">K Count</span>
+                                        <span class="item-value" id="k2019">0</span>
+                                    </div>
+                                </div>
+                                <div class="period-arrow">→</div>
+                                <div class="period-column">
+                                    <div class="period-column__header">2023–24</div>
+                                    <div class="period-column__item">
+                                        <span class="item-label">Rate</span>
+                                        <span class="item-value" id="rate2023">—</span>
+                                    </div>
+                                    <div class="period-column__item">
+                                        <span class="item-label">Rank</span>
+                                        <span class="item-value" id="rank2023">#—</span>
+                                    </div>
+                                    <div class="period-column__item">
+                                        <span class="item-label">K Count</span>
+                                        <span class="item-value" id="k2023">0</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Change Indicators -->
+                            <div class="change-indicators">
+                                <div class="change-indicator">
+                                    <span class="indicator-label" title="Rank_2019 − Rank_2023_2024. Positive = priority increased (worse).">
+                                        Rank Change <span class="info-icon">ⓘ</span>
+                                    </span>
+                                    <span class="indicator-value" id="deltaRank">—</span>
+                                    <span class="indicator-note">Positive = higher priority</span>
+                                </div>
+                                <div class="change-indicator">
+                                    <span class="indicator-label" title="Rate_2023_2024 − Rate_2019. Absolute change, not percentage.">
+                                        Absolute Rate Change <span class="info-icon">ⓘ</span>
+                                    </span>
+                                    <span class="indicator-value" id="deltaRisk">+0.00</span>
+                                    <span class="indicator-note">K / 1,000 ft / year</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Year distribution chart (both modes) -->
+                        <div class="year-chart">
+                            <div class="year-chart__title">Fatality Distribution by Year</div>
+                            <div class="year-chart__bars" id="yearChartBars">
+                                <!-- Generated by JS -->
+                            </div>
+                        </div>
+                        
+                        <!-- Segment Data -->
+                        <div class="qa-section">
+                            <div class="qa-section__title">📋 Data Coverage</div>
+                            <div class="qa-row">
+                                <span class="qa-row__label">Total Crashes (matched)</span>
+                                <span class="qa-row__value" id="qaCrashes">—</span>
+                            </div>
+                            <div class="qa-row">
+                                <span class="qa-row__label">Segment Length</span>
+                                <span class="qa-row__value" id="qaLength">— ft</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+    
+    <!-- QA Panel (floating, compact) -->
+    <div class="qa-panel" id="qaPanel" title="Data Quality: Crashes matched to centerline within 100 ft. Excludes 2020-2022 (COVID years).">
+        <div class="qa-panel__item">
+            <div class="qa-panel__value" id="qaTotalK">—</div>
+            <div class="qa-panel__label">Total K</div>
+        </div>
+        <div class="qa-panel__item">
+            <div class="qa-panel__value" id="qaMatched">—</div>
+            <div class="qa-panel__label">Matched</div>
+        </div>
+        <div class="qa-panel__item qa-panel__info">
+            <span class="info-icon">ⓘ</span>
+            <span class="qa-panel__note">≤100ft match</span>
+        </div>
+    </div>
+    
+    <!-- Compare Mode Helper Text -->
+    <div class="compare-mode-helper" id="compareModeHelper">
+        ⚖️ Compare Mode: Highlights relative priority changes, not absolute risk.
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // ===== GLOBAL STATE =====
+        const state = {
+            compareMode: false,
+            selectedSegmentRank: null,
+            segmentsData: null,
+            qaStats: null,
+            // State for layer control
+            mapLayerMode: 'top20', // 'all' or 'top20'
+            // State for list filter control
+            listFilterMode: 'top20pct', // 'top20pct' or 'all'
+            sortBy: 'rank' // 'rank' (by priority) or 'k' (by fatalities) - Default to rank
+        };
+        
+        // ===== MAP INITIALIZATION =====
+        const map = L.map('map', {
+            center: [40.7128, -74.0060],
+            zoom: 11,
+            zoomControl: true
+        });
+        
+        // Dark tile layer
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            subdomains: 'abcd',
+            maxZoom: 19
+        }).addTo(map);
+        
+        // Layer groups
+        const layers = {
+            top5: L.layerGroup().addTo(map),
+            top5_20: L.layerGroup().addTo(map),
+            context: L.layerGroup(),
+            compare2019: L.layerGroup(),
+            compare2023: L.layerGroup()
+        };
+        
+        // ===== QUICK START TOGGLE =====
+        function toggleQuickStart() {
+            const el = document.getElementById('quickStart');
+            el.classList.toggle('collapsed');
+            el.classList.toggle('expanded');
+        }
+        
+        // ===== CLOSE LOCATION CARD =====
+        function closeLocationCard() {
+            document.getElementById('sidebarRight').classList.add('hidden');
+            state.selectedSegmentRank = null;
+            // Deselect all priority items
+            document.querySelectorAll('.priority-item.selected').forEach(el => {
+                el.classList.remove('selected');
+            });
+        }
+        
+        // ===== STYLE FUNCTIONS =====
+        // Color scale based on Fatalities count
+        function getFatalitiesColor(k) {
+            if (k >= 5) return '#7c0a02';  // Dark red - very high
+            if (k === 4) return '#dc2626'; // Red
+            if (k === 3) return '#f97316'; // Orange
+            if (k === 2) return '#facc15'; // Yellow
+            if (k === 1) return '#a3e635'; // Light green
+            return '#5a7094';              // Gray - no fatalities
+        }
+        
+        // Line weight based on Fatalities count
+        function getFatalitiesWeight(k) {
+            if (k >= 5) return 8;
+            if (k >= 3) return 6;
+            if (k >= 2) return 5;
+            return 4;
+        }
+        
+        // Get color based on Delta_Rate (Absolute Rate Change)
+        function getDeltaRateColor(deltaRate) {
+            if (deltaRate > 10) return '#ff1744';      // Severe increase
+            if (deltaRate > 5) return '#ff4757';       // Moderate increase
+            if (deltaRate > 0) return '#ff9f43';       // Mild increase
+            if (deltaRate < -10) return '#00e676';     // Severe decrease
+            if (deltaRate < -5) return '#26de81';      // Moderate decrease
+            if (deltaRate < 0) return '#69f0ae';       // Mild decrease
+            return '#5a7094';                          // Stable (0)
+        }
+        
+        // Get line weight based on magnitude of change
+        function getDeltaRateWeight(deltaRate) {
+            const abs = Math.abs(deltaRate);
+            if (abs > 10) return 7;
+            if (abs > 5) return 5;
+            if (abs > 0) return 4;
+            return 3;
+        }
+        
+        function getSegmentStyle(tier, isCompareMode = false, deltaRate = 0, fatalities = 1) {
+            if (isCompareMode) {
+                // Compare Mode: color by Rate Change
+                return {
+                    color: getDeltaRateColor(deltaRate),
+                    weight: getDeltaRateWeight(deltaRate),
+                    opacity: 0.9
+                };
+            }
+            
+            // Normal Mode: color by fatalities count
+            const k = Math.round(fatalities || 1);
+            return {
+                color: getFatalitiesColor(k),
+                weight: getFatalitiesWeight(k),
+                opacity: 0.85
+            };
+        }
+        
+        // ===== LOAD DATA =====
+        async function loadData() {
+            try {
+                // Load all data files
+                const [allKRes, top20pctRes, top100Res, qaRes, listRes] = await Promise.all([
+                    fetch('all_k_segments.geojson').catch(() => null),
+                    fetch('top20pct_segments.geojson').catch(() => null),
+                    fetch('top100_segments.geojson').catch(() => null),
+                    fetch('qa_stats.json').catch(() => null),
+                    fetch('all_k_list.json').catch(() => null)
+                ]);
+                
+                // All K>0 segments (for "All" mode)
+                if (allKRes && allKRes.ok) {
+                    state.allKData = await allKRes.json();
+                } else {
+                    state.allKData = generateDemoData();
+                }
+                
+                // Top 20% segments
+                if (top20pctRes && top20pctRes.ok) {
+                    state.top20pctData = await top20pctRes.json();
+                } else {
+                    state.top20pctData = state.allKData;
+                }
+                
+                // Top 100 segments
+                if (top100Res && top100Res.ok) {
+                    state.top100Data = await top100Res.json();
+                } else {
+                    state.top100Data = state.allKData;
+                }
+                
+                // Load list data for list rendering
+                if (listRes && listRes.ok) {
+                    state.listData = await listRes.json();
+                }
+                
+                // QA stats
+                if (qaRes && qaRes.ok) {
+                    state.qaStats = await qaRes.json();
+                } else {
+                    state.qaStats = {
+                        total_crashes: 368939,
+                        matched_crashes: 367165,
+                        matched_pct: 99.52,
+                        unmatched_pct: 0.48,
+                        total_K: 287,
+                        segments_with_K: 318
+                    };
+                }
+                
+                // Update QA panel
+                updateQAPanel();
+                
+                // Render segments on map (default: Top 20%)
+                renderSegments();
+                
+                // Render priority list
+                renderPriorityList();
+                
+                // Hide loading
+                document.getElementById('loadingOverlay').classList.add('hidden');
+                
+            } catch (error) {
+                console.error('Error loading data:', error);
+                // Still try to render with demo data
+                state.allKData = generateDemoData();
+                state.top20pctData = state.allKData;
+                state.top100Data = state.allKData;
+                state.qaStats = {
+                    total_crashes: 368939,
+                    matched_crashes: 367165,
+                    matched_pct: 99.52,
+                    unmatched_pct: 0.48,
+                    total_K: 287,
+                    segments_with_K: 318
+                };
+                updateQAPanel();
+                renderSegments();
+                renderPriorityList();
+                document.getElementById('loadingOverlay').classList.add('hidden');
+            }
+        }
+        
+        // ===== GENERATE DEMO DATA =====
+        function generateDemoData() {
+            // NYC streets for demo
+            const streets = [
+                { name: 'Atlantic Avenue', borough: 'Brooklyn', coords: [[40.6892, -73.9857], [40.6885, -73.9782]] },
+                { name: 'Queens Boulevard', borough: 'Queens', coords: [[40.7282, -73.8677], [40.7350, -73.8520]] },
+                { name: 'Broadway', borough: 'Manhattan', coords: [[40.7614, -73.9776], [40.7580, -73.9855]] },
+                { name: 'Flatbush Avenue', borough: 'Brooklyn', coords: [[40.6509, -73.9596], [40.6580, -73.9620]] },
+                { name: 'Northern Boulevard', borough: 'Queens', coords: [[40.7565, -73.8298], [40.7590, -73.8150]] },
+                { name: 'Grand Concourse', borough: 'Bronx', coords: [[40.8296, -73.9183], [40.8350, -73.9120]] },
+                { name: 'Hylan Boulevard', borough: 'Staten Island', coords: [[40.5612, -74.1163], [40.5680, -74.1050]] },
+                { name: 'Jerome Avenue', borough: 'Bronx', coords: [[40.8520, -73.8980], [40.8600, -73.8920]] },
+                { name: 'Linden Boulevard', borough: 'Brooklyn', coords: [[40.6615, -73.9020], [40.6650, -73.8900]] },
+                { name: 'Utica Avenue', borough: 'Brooklyn', coords: [[40.6480, -73.9310], [40.6550, -73.9290]] },
+                { name: 'Jamaica Avenue', borough: 'Queens', coords: [[40.6915, -73.8050], [40.6950, -73.7900]] },
+                { name: 'Myrtle Avenue', borough: 'Brooklyn', coords: [[40.6965, -73.9340], [40.6990, -73.9200]] },
+                { name: 'Church Avenue', borough: 'Brooklyn', coords: [[40.6505, -73.9630], [40.6510, -73.9500]] },
+                { name: 'Fordham Road', borough: 'Bronx', coords: [[40.8622, -73.9010], [40.8610, -73.8890]] },
+                { name: '125th Street', borough: 'Manhattan', coords: [[40.8089, -73.9450], [40.8065, -73.9550]] },
+                { name: 'Woodhaven Boulevard', borough: 'Queens', coords: [[40.7050, -73.8570], [40.7150, -73.8550]] },
+                { name: 'Eastern Parkway', borough: 'Brooklyn', coords: [[40.6692, -73.9420], [40.6680, -73.9300]] },
+                { name: 'Nostrand Avenue', borough: 'Brooklyn', coords: [[40.6420, -73.9480], [40.6500, -73.9460]] },
+                { name: 'Third Avenue', borough: 'Bronx', coords: [[40.8180, -73.9090], [40.8250, -73.9040]] },
+                { name: 'Webster Avenue', borough: 'Bronx', coords: [[40.8350, -73.9030], [40.8420, -73.8980]] }
+            ];
+            
+            const features = streets.slice(0, 20).map((street, i) => {
+                const rank = i + 1;
+                const tier = rank <= 5 ? 'Top 5%' : 'Top 5-20%';
+                const k = Math.max(1, Math.floor(8 - i * 0.3));
+                const length = 800 + Math.random() * 1500;
+                const rate = (k / length) * 1000 / 3;
+                
+                return {
+                    type: 'Feature',
+                    properties: {
+                        Rank: rank,
+                        Risk_Tier: tier,
+                        Street_Name: street.name,
+                        Borough: street.borough,
+                        Fatalities_K: k,
+                        Length_ft: Math.round(length),
+                        Rate_per_1000ft_per_year: parseFloat(rate.toFixed(3)),
+                        Risk_Percentile: 100 - rank * 0.5,
+                        Total_Crashes: k * 15 + Math.floor(Math.random() * 30),
+                        K_2019: Math.floor(k * 0.4),
+                        K_2023_2024: Math.ceil(k * 0.6),
+                        Rate_2019: parseFloat((k * 0.4 / length * 1000).toFixed(3)),
+                        Rate_2023_2024: parseFloat((k * 0.6 / length * 1000 / 2).toFixed(3)),
+                        Delta_Rate: parseFloat(((k * 0.6 / length * 1000 / 2) - (k * 0.4 / length * 1000)).toFixed(3)),
+                        Rank_2019: rank + Math.floor(Math.random() * 10 - 5),
+                        Rank_2023_2024: rank,
+                        Rank_Change: Math.floor(Math.random() * 10 - 5),
+                        Crashes_2019: Math.floor(k * 3),
+                        Crashes_2023: Math.floor(k * 4),
+                        Crashes_2024: Math.floor(k * 5),
+                        bounds: {
+                            minLat: street.coords[0][0],
+                            minLon: street.coords[0][1],
+                            maxLat: street.coords[1][0],
+                            maxLon: street.coords[1][1],
+                            centerLat: (street.coords[0][0] + street.coords[1][0]) / 2,
+                            centerLon: (street.coords[0][1] + street.coords[1][1]) / 2
+                        }
+                    },
+                    geometry: {
+                        type: 'LineString',
+                        coordinates: [
+                            [street.coords[0][1], street.coords[0][0]],
+                            [street.coords[1][1], street.coords[1][0]]
+                        ]
+                    }
+                };
+            });
+            
+            return {
+                type: 'FeatureCollection',
+                features: features
+            };
+        }
+        
+        // ===== UPDATE QA PANEL =====
+        function updateQAPanel() {
+            if (!state.qaStats) return;
+            
+            document.getElementById('qaTotalK').textContent = 
+                state.qaStats.total_K ? state.qaStats.total_K.toLocaleString() : '—';
+            document.getElementById('qaMatched').textContent = 
+                state.qaStats.matched_pct ? state.qaStats.matched_pct.toFixed(1) + '%' : '—';
+        }
+        
+        // ===== RENDER SEGMENTS ON MAP =====
+        function renderSegments() {
+            // Clear existing layers
+            layers.top5.clearLayers();
+            layers.top5_20.clearLayers();
+            layers.context.clearLayers();
+            
+            // Determine which data to use based on layer mode
+            let mapData;
+            if (state.mapLayerMode === 'all') {
+                mapData = state.allKData;  // All K>0 segments
+            } else {
+                // Default: top20 (Top 20%)
+                mapData = state.top20pctData;  // Top 20% segments
+            }
+            
+            if (!mapData || !mapData.features) return;
+            
+            mapData.features.forEach(feature => {
+                const props = feature.properties;
+                const tier = props.Risk_Tier;
+                const rank = Math.round(props.Rank);
+                const fatalities = props.Fatalities_K || 1;
+                const deltaRate = props.Delta_Rate || 0;
+                
+                const style = getSegmentStyle(tier, state.compareMode, deltaRate, fatalities);
+                
+                // Build tooltip based on mode
+                let tooltipContent;
+                if (state.compareMode) {
+                    const changeSymbol = deltaRate > 0 ? '+' : '';
+                    tooltipContent = `<b>${props.Street_Name || 'Street'}</b><br>` +
+                        `Rate Change: ${changeSymbol}${deltaRate.toFixed(2)}<br>` +
+                        `Rank: #${rank}`;
+                } else {
+                    tooltipContent = `<b>${props.Street_Name || 'Street'}</b><br>` +
+                        `Fatalities: ${Math.round(fatalities)}<br>` +
+                        `Rank: #${rank}`;
+                }
+                
+                const layer = L.geoJSON(feature, {
+                    style: () => style,
+                    onEachFeature: (f, l) => {
+                        l.bindTooltip(tooltipContent, {
+                            sticky: true,
+                            className: 'segment-tooltip'
+                        });
+                        
+                        l.on('click', () => {
+                            selectSegment(rank);
+                        });
+                        
+                        l.on('mouseover', () => {
+                            l.setStyle({ weight: style.weight + 2, opacity: 1 });
+                        });
+                        
+                        l.on('mouseout', () => {
+                            l.setStyle(style);
+                        });
+                    }
+                });
+                
+                // Group by fatalities count or delta rate for layer control
+                if (state.compareMode) {
+                    // In compare mode, group by delta magnitude
+                    if (Math.abs(deltaRate) >= 5) {
+                        layer.addTo(layers.top5);  // Significant change
+                    } else {
+                        layer.addTo(layers.top5_20);  // Minor change
+                    }
+                } else {
+                    // Normal mode: group by fatalities
+                    if (fatalities >= 3) {
+                        layer.addTo(layers.top5);
+                    } else {
+                        layer.addTo(layers.top5_20);
+                    }
+                }
+            });
+            
+            // Ensure layers are added to map based on visibility
+            if (!map.hasLayer(layers.top5)) layers.top5.addTo(map);
+            if (!map.hasLayer(layers.top5_20)) layers.top5_20.addTo(map);
+            
+            // Update button text to show count
+            updateLayerButtonCounts();
+        }
+        
+        // ===== UPDATE LAYER BUTTON COUNTS =====
+        function updateLayerButtonCounts() {
+            const allCount = state.allKData?.features?.length || 0;
+            const top20Count = state.top20pctData?.features?.length || 0;
+            
+            document.getElementById('btnLayerAll').textContent = `All (${allCount})`;
+            document.getElementById('btnLayerTop20').textContent = `Top 20% (${top20Count})`;
+        }
+        
+        // ===== RENDER PRIORITY LIST =====
+        function renderPriorityList() {
+            const container = document.getElementById('priorityList');
+            container.innerHTML = '';
+            
+            // Use list data if available
+            let listItems;
+            if (state.listData) {
+                listItems = [...state.listData];  // Clone to avoid modifying original
+            } else if (state.allKData && state.allKData.features) {
+                listItems = state.allKData.features.map(f => f.properties);
+            } else {
+                return;
+            }
+            
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            // Get the Top 20% count from the actual data
+            const top20pctCount = state.top20pctData?.features?.length || Math.ceil(listItems.length * 0.2);
+            
+            // Determine how many items to show based on list filter mode
+            let maxRank;
+            if (state.listFilterMode === 'top20pct') {
+                maxRank = top20pctCount;  // Show Top 20% (based on actual data file)
+            } else {
+                maxRank = listItems.length;  // Show all
+            }
+            
+            // Filter by rank limit
+            let items = listItems.filter(p => p.Rank <= maxRank);
+            
+            // Apply search filter
+            if (searchTerm) {
+                items = items.filter(p => {
+                    return (p.Street_Name && p.Street_Name.toLowerCase().includes(searchTerm)) ||
+                           (p.Borough && p.Borough.toLowerCase().includes(searchTerm));
+                });
+            }
+            
+            // Sort by selected method
+            if (state.sortBy === 'rateChange') {
+                // Compare Mode: Sort by Delta_Rate descending (largest increase first, then decrease)
+                items.sort((a, b) => (b.Delta_Rate || 0) - (a.Delta_Rate || 0));
+            } else if (state.sortBy === 'k') {
+                // Sort by Fatalities_K descending (most fatalities first)
+                items.sort((a, b) => (b.Fatalities_K || 0) - (a.Fatalities_K || 0));
+            } else {
+                // Default: Sort by Rank ascending (highest priority first)
+                items.sort((a, b) => a.Rank - b.Rank);
+            }
+            
+            // Use DocumentFragment for better performance
+            const fragment = document.createDocumentFragment();
+            
+            items.forEach((props, index) => {
+                const item = document.createElement('div');
+                item.className = 'priority-item';
+                if (state.selectedSegmentRank === Math.round(props.Rank)) {
+                    item.classList.add('selected');
+                }
+                item.dataset.rank = Math.round(props.Rank);
+                
+                const k = Math.round(props.Fatalities_K || 0);
+                const length = Math.round(props.Length_ft || 0);
+                const rate = props.Rate_per_1000ft_per_year || 0;
+                const deltaRate = props.Delta_Rate || 0;
+                
+                // Get color based on fatalities
+                const kColor = getFatalitiesColor(k);
+                
+                // Show display position based on sort mode
+                let displayNum, metaInfo, statsHtml, rankBgColor;
+                
+                if (state.sortBy === 'rateChange') {
+                    // Compare Mode display - sorted by Delta_Rate
+                    displayNum = index + 1;
+                    // Color based on delta magnitude
+                    let changeColor;
+                    if (deltaRate > 10) changeColor = '#ff1744';
+                    else if (deltaRate > 5) changeColor = 'var(--accent-red)';
+                    else if (deltaRate > 0) changeColor = 'var(--accent-orange)';
+                    else if (deltaRate < -10) changeColor = '#00e676';
+                    else if (deltaRate < -5) changeColor = 'var(--accent-green)';
+                    else if (deltaRate < 0) changeColor = '#69f0ae';
+                    else changeColor = 'var(--text-muted)';
+                    
+                    const changeSymbol = deltaRate > 0 ? '+' : '';
+                    metaInfo = `${props.Borough || 'NYC'} • Overall Rank #${Math.round(props.Rank)}`;
+                    statsHtml = `
+                        <div class="priority-item__k" style="color: ${changeColor};">${changeSymbol}${deltaRate.toFixed(1)}</div>
+                        <div class="priority-item__rate">ΔRate</div>
+                    `;
+                    rankBgColor = changeColor;
+                } else {
+                    // Normal Mode display
+                    displayNum = state.sortBy === 'k' ? (index + 1) : Math.round(props.Rank);
+                    metaInfo = `${props.Borough || 'NYC'} • ${length.toLocaleString()} ft • Rank #${Math.round(props.Rank)}`;
+                    statsHtml = `
+                        <div class="priority-item__k" style="color: ${kColor};">${k}</div>
+                        <div class="priority-item__rate">${rate.toFixed(2)} K/1k ft</div>
+                    `;
+                    rankBgColor = kColor;
+                }
+                
+                item.innerHTML = `
+                    <div class="priority-item__rank" style="background: ${rankBgColor};">${displayNum}</div>
+                    <div class="priority-item__info">
+                        <div class="priority-item__street">${props.Street_Name || 'Unknown Street'}</div>
+                        <div class="priority-item__meta">${metaInfo}</div>
+                    </div>
+                    <div class="priority-item__stats">
+                        ${statsHtml}
+                    </div>
+                `;
+                
+                item.addEventListener('click', () => {
+                    selectSegment(Math.round(props.Rank));
+                });
+                
+                fragment.appendChild(item);
+            });
+            
+            container.appendChild(fragment);
+            
+            // Update list count display
+            updateListCount(items.length);
+        }
+        
+        // ===== UPDATE LIST COUNT =====
+        function updateListCount(count) {
+            const header = document.querySelector('.sidebar-header h2');
+            if (header) {
+                header.innerHTML = `📋 Priority List <span style="font-size: 13px; color: var(--text-muted);">(${count})</span>`;
+            }
+            
+            // Update info box based on current filter mode
+            const infoBox = document.getElementById('listInfoBox');
+            if (infoBox) {
+                if (state.listFilterMode === 'top20pct' || state.mapLayerMode === 'top20') {
+                    infoBox.innerHTML = '📊 Showing <strong>Top 20%</strong> high-risk segments';
+                } else {
+                    infoBox.innerHTML = '📊 Showing <strong>All</strong> segments with fatalities';
+                }
+            }
+        }
+        
+        // ===== SELECT SEGMENT =====
+        function selectSegment(rank) {
+            state.selectedSegmentRank = rank;
+            
+            // Find segment data - prioritize GeoJSON for full properties
+            let props;
+            let bounds;
+            
+            // Get bounds from list data (it has pre-calculated bounds)
+            if (state.listData) {
+                const listItem = state.listData.find(item => Math.round(item.Rank) === rank);
+                if (listItem) {
+                    bounds = listItem.bounds;
+                }
+            }
+            
+            // Get full properties from GeoJSON (has all fields including period-specific rates)
+            if (state.allKData && state.allKData.features) {
+                const feature = state.allKData.features.find(f => Math.round(f.properties.Rank) === rank);
+                if (feature) {
+                    props = feature.properties;
+                    // Calculate bounds from geometry if not from list
+                    if (!bounds && feature.geometry && feature.geometry.coordinates) {
+                        const coords = feature.geometry.coordinates;
+                        const lats = coords.map(c => c[1]);
+                        const lons = coords.map(c => c[0]);
+                        bounds = {
+                            minLat: Math.min(...lats),
+                            maxLat: Math.max(...lats),
+                            minLon: Math.min(...lons),
+                            maxLon: Math.max(...lons)
+                        };
+                    }
+                }
+            }
+            
+            // Fallback to list data if GeoJSON not found
+            if (!props && state.listData) {
+                const listItem = state.listData.find(item => Math.round(item.Rank) === rank);
+                if (listItem) {
+                    props = listItem;
+                }
+            }
+            
+            if (!props) return;
+            
+            // Update priority list selection
+            document.querySelectorAll('.priority-item').forEach(el => {
+                el.classList.toggle('selected', parseInt(el.dataset.rank) === rank);
+            });
+            
+            // Show sidebar
+            document.getElementById('sidebarRight').classList.remove('hidden');
+            
+            // Update header
+            document.getElementById('cardTitle').textContent = props.Street_Name || 'Street Segment';
+            document.getElementById('cardSubtitle').textContent = props.Borough || 'NYC';
+            
+            // Toggle sections based on mode
+            const normalSection = document.getElementById('normalModeSection');
+            const compareSection = document.getElementById('compareModeSection');
+            
+            if (state.compareMode) {
+                normalSection.classList.add('hidden');
+                compareSection.classList.remove('hidden');
+            } else {
+                normalSection.classList.remove('hidden');
+                compareSection.classList.add('hidden');
+            }
+            
+            // ===== NORMAL MODE DATA =====
+            // Priority Summary
+            const priorityBadge = document.getElementById('priorityBadge');
+            const isTop5 = props.Risk_Tier === 'Top 5%';
+            priorityBadge.textContent = isTop5 ? 'High Priority Corridor' : 'Priority Corridor';
+            priorityBadge.className = 'priority-summary__badge ' + (isTop5 ? 'high' : 'medium');
+            
+            document.getElementById('overallRank').textContent = `#${rank}`;
+            
+            // Current Status
+            document.getElementById('statK').textContent = props.Fatalities_K || 0;
+            document.getElementById('statRate').textContent = (props.Rate_per_1000ft_per_year || 0).toFixed(2);
+            
+            // Supporting Details
+            document.getElementById('statLength').textContent = Math.round(props.Length_ft || 0).toLocaleString() + ' ft';
+            document.getElementById('statPercentile').textContent = Math.round(props.Risk_Percentile || 0) + '%';
+            
+            // ===== COMPARE MODE DATA =====
+            const rankChange = props.Rank_Change || 0;
+            const rank2019 = props.Rank_2019 || null;
+            const rank2023_24 = props.Rank_2023_2024 || null;
+            const rate2019 = props.Rate_2019 || 0;
+            const rate2023 = props.Rate_2023_2024 || 0;
+            const deltaRisk = props.Delta_Rate || 0;
+            const k2019 = props.K_2019 || 0;
+            const k2023 = props.K_2023_2024 || 0;
+            
+            // Change Summary (conclusion based on Absolute Rate Change - deltaRisk)
+            const changeConclusion = document.getElementById('changeConclusion');
+            const changeDetail = document.getElementById('changeDetail');
+            
+            // Determine conclusion based on Absolute Rate Change magnitude
+            let conclusionText, conclusionClass, detailText;
+            const absDelta = Math.abs(deltaRisk);
+            
+            if (deltaRisk > 10) {
+                conclusionText = '🔴 Significant Risk Increase';
+                conclusionClass = 'change-summary__conclusion increased-severe';
+                detailText = `Rate ↑ ${deltaRisk.toFixed(2)} K/1k ft/yr`;
+            } else if (deltaRisk > 5) {
+                conclusionText = '⚠️ Moderate Risk Increase';
+                conclusionClass = 'change-summary__conclusion increased';
+                detailText = `Rate ↑ ${deltaRisk.toFixed(2)} K/1k ft/yr`;
+            } else if (deltaRisk > 0) {
+                conclusionText = '↗️ Slight Risk Increase';
+                conclusionClass = 'change-summary__conclusion increased-mild';
+                detailText = `Rate ↑ ${deltaRisk.toFixed(2)} K/1k ft/yr`;
+            } else if (deltaRisk < -10) {
+                conclusionText = '🟢 Significant Risk Decrease';
+                conclusionClass = 'change-summary__conclusion decreased-severe';
+                detailText = `Rate ↓ ${Math.abs(deltaRisk).toFixed(2)} K/1k ft/yr`;
+            } else if (deltaRisk < -5) {
+                conclusionText = '✓ Moderate Risk Decrease';
+                conclusionClass = 'change-summary__conclusion decreased';
+                detailText = `Rate ↓ ${Math.abs(deltaRisk).toFixed(2)} K/1k ft/yr`;
+            } else if (deltaRisk < 0) {
+                conclusionText = '↘️ Slight Risk Decrease';
+                conclusionClass = 'change-summary__conclusion decreased-mild';
+                detailText = `Rate ↓ ${Math.abs(deltaRisk).toFixed(2)} K/1k ft/yr`;
+            } else {
+                conclusionText = '— Stable Risk';
+                conclusionClass = 'change-summary__conclusion stable';
+                detailText = 'No change in rate';
+            }
+            
+            changeConclusion.textContent = conclusionText;
+            changeConclusion.className = conclusionClass;
+            changeDetail.textContent = detailText;
+            
+            // Period comparison columns
+            document.getElementById('rate2019').textContent = rate2019 > 0 ? rate2019.toFixed(2) : '—';
+            document.getElementById('rate2023').textContent = rate2023 > 0 ? rate2023.toFixed(2) : '—';
+            document.getElementById('rank2019').textContent = rank2019 ? `#${rank2019}` : '—';
+            document.getElementById('rank2023').textContent = rank2023_24 ? `#${rank2023_24}` : '—';
+            document.getElementById('k2019').textContent = k2019;
+            document.getElementById('k2023').textContent = k2023;
+            
+            // Change indicators
+            const deltaRankEl = document.getElementById('deltaRank');
+            if (rankChange !== 0 && rankChange !== null) {
+                deltaRankEl.textContent = (rankChange > 0 ? '+' : '') + rankChange;
+                deltaRankEl.className = 'indicator-value ' + (rankChange > 0 ? 'positive' : 'negative');
+            } else {
+                deltaRankEl.textContent = '0';
+                deltaRankEl.className = 'indicator-value';
+            }
+            
+            const deltaRiskEl = document.getElementById('deltaRisk');
+            deltaRiskEl.textContent = (deltaRisk >= 0 ? '+' : '') + deltaRisk.toFixed(2);
+            deltaRiskEl.className = 'indicator-value ' + (deltaRisk > 0 ? 'positive' : deltaRisk < 0 ? 'negative' : '');
+            
+            // QA section
+            document.getElementById('qaCrashes').textContent = props.Total_Crashes || '—';
+            document.getElementById('qaLength').textContent = Math.round(props.Length_ft || 0).toLocaleString() + ' ft';
+            
+            // Year chart
+            const yearBarsContainer = document.getElementById('yearChartBars');
+            yearBarsContainer.innerHTML = '';
+            
+            const years = [2019, 2023, 2024];
+            const crashes2019 = Math.round(props.Crashes_2019 || 0);
+            const crashes2023 = Math.round(props.Crashes_2023 || 0);
+            const crashes2024 = Math.round(props.Crashes_2024 || 0);
+            
+            const crashValues = [crashes2019, crashes2023, crashes2024];
+            const maxCrashes = Math.max(...crashValues) || 1;
+            const totalCrashes = crashValues.reduce((a, b) => a + b, 0);
+            
+            // Fixed max height for bars (in pixels)
+            const maxBarHeight = 55;
+            const minBarHeight = 4;
+            
+            years.forEach((year, index) => {
+                const crashes = crashValues[index];
+                // Calculate height as percentage of max, with minimum height if > 0
+                let height = 0;
+                if (crashes > 0) {
+                    height = Math.max(minBarHeight, (crashes / maxCrashes) * maxBarHeight);
+                }
+                
+                const bar = document.createElement('div');
+                bar.className = 'year-bar';
+                bar.innerHTML = `
+                    <div class="year-bar__value">${crashes}</div>
+                    <div class="year-bar__fill year-${year}" style="height: ${height}px;"></div>
+                    <div class="year-bar__label">${year}</div>
+                `;
+                yearBarsContainer.appendChild(bar);
+            });
+            
+            // Add total display
+            const totalDiv = document.createElement('div');
+            totalDiv.style.cssText = 'position: absolute; top: 8px; right: 12px; font-size: 12px; color: var(--text-muted);';
+            totalDiv.textContent = `Total: ${totalCrashes}`;
+            yearBarsContainer.style.position = 'relative';
+            yearBarsContainer.appendChild(totalDiv);
+            
+            // QA section
+            document.getElementById('qaCrashes').textContent = props.Total_Crashes || '—';
+            
+            // Zoom to segment
+            if (bounds) {
+                const mapBounds = [
+                    [bounds.minLat, bounds.minLon],
+                    [bounds.maxLat, bounds.maxLon]
+                ];
+                map.fitBounds(mapBounds, { padding: [100, 100], maxZoom: 16 });
+            }
+        }
+        
+        // ===== TOGGLE COMPARE MODE =====
+        function toggleCompareMode() {
+            state.compareMode = !state.compareMode;
+            
+            // Update button
+            const btn = document.getElementById('btnCompareMode');
+            btn.classList.toggle('active', state.compareMode);
+            btn.textContent = state.compareMode ? '⚖️ Exit Compare' : '⚖️ Compare Mode';
+            
+            // Update list title and sort
+            const listTitle = document.getElementById('listTitle');
+            const infoBox = document.getElementById('listInfoBox');
+            
+            if (state.compareMode) {
+                listTitle.textContent = '📈 Risk Rate Changes';
+                infoBox.innerHTML = '⚖️ Sorted by <strong>Rate Change</strong> — largest increase to largest decrease';
+                // Switch to rate change sorting in compare mode
+                state.sortBy = 'rateChange';
+            } else {
+                listTitle.textContent = '📋 High Priority Corridors';
+                infoBox.innerHTML = '🎯 Showing <strong>Top 20%</strong> highest risk segments by overall priority';
+                // Switch back to rank sorting in normal mode
+                state.sortBy = 'rank';
+            }
+            
+            // Update sort buttons
+            updateSortButtons(state.compareMode ? null : 'btnSortRank');
+            
+            // Show/hide compare mode helper
+            const helper = document.getElementById('compareModeHelper');
+            if (helper) {
+                helper.classList.toggle('visible', state.compareMode);
+            }
+            
+            // Toggle legends: show Rate Change legend in compare mode, Fatalities legend in normal mode
+            const compareLegend = document.getElementById('compareLegend');
+            const fatalitiesLegend = document.getElementById('fatalitiesLegend');
+            if (compareLegend) {
+                compareLegend.classList.toggle('visible', state.compareMode);
+            }
+            if (fatalitiesLegend) {
+                fatalitiesLegend.classList.toggle('hidden', state.compareMode);
+            }
+            
+            // If a segment is selected, refresh its details
+            if (state.selectedSegmentRank !== null) {
+                selectSegment(state.selectedSegmentRank);
+            }
+            
+            // Re-render list and segments
+            renderPriorityList();
+            renderSegments();
+        }
+        
+        // ===== HELPER: Update Layer Buttons =====
+        function updateLayerButtons(activeId) {
+            ['btnLayerAll', 'btnLayerTop20'].forEach(id => {
+                document.getElementById(id).classList.toggle('active', id === activeId);
+            });
+        }
+        
+        // ===== HELPER: Update Sort Buttons =====
+        function updateSortButtons(activeId) {
+            ['btnSortRank', 'btnSortK'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('active', id === activeId);
+            });
+        }
+        
+        // ===== EVENT LISTENERS =====
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            
+            // Compare mode toggle
+            document.getElementById('btnCompareMode').addEventListener('click', toggleCompareMode);
+            
+            // === MAP LAYER CONTROLS ===
+            document.getElementById('btnLayerAll').addEventListener('click', () => {
+                state.mapLayerMode = 'all';
+                state.listFilterMode = 'all';
+                updateLayerButtons('btnLayerAll');
+                renderSegments();
+                renderPriorityList();
+            });
+            
+            document.getElementById('btnLayerTop20').addEventListener('click', () => {
+                state.mapLayerMode = 'top20';
+                state.listFilterMode = 'top20pct';
+                updateLayerButtons('btnLayerTop20');
+                renderSegments();
+                renderPriorityList();
+            });
+            
+            // === SORT CONTROLS ===
+            document.getElementById('btnSortRank').addEventListener('click', () => {
+                state.sortBy = 'rank';
+                state.compareMode = false;  // Exit compare mode when manually sorting
+                document.getElementById('btnCompareMode').classList.remove('active');
+                document.getElementById('btnCompareMode').textContent = '⚖️ Compare Mode';
+                document.getElementById('listTitle').textContent = '📋 High Priority Corridors';
+                document.getElementById('listInfoBox').innerHTML = '🎯 Showing <strong>Top 20%</strong> highest risk segments by overall priority';
+                updateSortButtons('btnSortRank');
+                renderPriorityList();
+            });
+            
+            document.getElementById('btnSortK').addEventListener('click', () => {
+                state.sortBy = 'k';
+                state.compareMode = false;  // Exit compare mode when manually sorting
+                document.getElementById('btnCompareMode').classList.remove('active');
+                document.getElementById('btnCompareMode').textContent = '⚖️ Compare Mode';
+                document.getElementById('listTitle').textContent = '📋 High Priority Corridors';
+                document.getElementById('listInfoBox').innerHTML = '🎯 Sorted by <strong>Fatalities</strong> — most deaths first';
+                updateSortButtons('btnSortK');
+                renderPriorityList();
+            });
+            
+            // Search
+            document.getElementById('searchInput').addEventListener('input', () => {
+                renderPriorityList();
+            });
+            
+            // Reset view
+            document.getElementById('btnResetView').addEventListener('click', () => {
+                map.setView([40.7128, -74.0060], 11);
+                closeLocationCard();
+            });
+            
+            // Download button - generate CSV from list data
+            document.getElementById('btnDownload').addEventListener('click', () => {
+                if (!state.listData || state.listData.length === 0) {
+                    alert('No data available for download.');
+                    return;
+                }
+                
+                // Generate CSV content
+                const headers = ['Rank', 'Street_Name', 'Borough', 'Risk_Tier', 'Fatalities_K', 'Length_ft', 'Rate_per_1000ft_per_year', 'K_2019', 'K_2023_2024', 'Delta_Rate'];
+                const csvRows = [headers.join(',')];
+                
+                state.listData.forEach(item => {
+                    const row = headers.map(h => {
+                        const val = item[h];
+                        if (typeof val === 'string' && val.includes(',')) {
+                            return `"${val}"`;
+                        }
+                        return val !== undefined ? val : '';
+                    });
+                    csvRows.push(row.join(','));
+                });
+                
+                const csvContent = csvRows.join('\n');
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = 'NYC_Pedestrian_Safety_Top100_Priority_Segments.csv';
+                link.click();
+            });
+            
+            // Method button
+            document.getElementById('btnMethod').addEventListener('click', () => {
+                alert('Method Documentation\n\n' +
+                    'Metric: Pedestrian fatalities (K) per 1,000 ft per year\n\n' +
+                    'Years: 2019 + 2023-2024 (3 years)\n' +
+                    '- 2020-2022 excluded due to COVID travel distortion\n\n' +
+                    'Matching: Crashes geocoded to nearest street segment within 100 ft\n\n' +
+                    'Tiers:\n' +
+                    '- Top 5%: Highest risk rate (Priority)\n' +
+                    '- Top 5-20%: Secondary consideration\n\n' +
+                    'Data Sources:\n' +
+                    '- NYC Open Data: Motor Vehicle Collisions\n' +
+                    '- NYC Street Centerline (CSCL)');
+            });
+            
+            // Data button
+            document.getElementById('btnData').addEventListener('click', () => {
+                window.open('https://data.cityofnewyork.us/Public-Safety/Motor-Vehicle-Collisions-Crashes/h9gi-nx95', '_blank');
+            });
+        });
+    </script>
+</body>
+</html>
+

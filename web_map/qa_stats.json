@@ -1,0 +1,15 @@
+{
+  "total_crashes": 368939,
+  "matched_crashes": 367165,
+  "matched_pct": 99.52,
+  "unmatched_pct": 0.48,
+  "median_dist_ft": 2.0,
+  "crashes_2019": 194424,
+  "crashes_2023_2024": 172741,
+  "total_K": 327,
+  "K_2019": 123,
+  "K_2023_2024": 204,
+  "segments_with_K": 318,
+  "top20pct_count": 63,
+  "top100_count": 100
+}

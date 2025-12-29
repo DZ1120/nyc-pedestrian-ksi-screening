@@ -1,0 +1,51 @@
+# Data files (too large for GitHub)
+*.csv
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+
+# Raw data directories
+1. Raw Data/
+data_raw/
+NYC_Centerline_20250522/
+Motor_Vehicle_Collisions_-_Crashes_20251212.csv
+
+# Summarized data (keep in 2. Summarized Data if needed)
+2. Summarized Data/*.csv
+2. Summarized Data/*.html
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Screenshots folder
+ss/
+
+# Temporary files
+*.tmp
+*.temp
+*.log
+
+# Keep these in docs for GitHub Pages
+!docs/*.geojson
+!docs/*.json
+!docs/*.html
+
